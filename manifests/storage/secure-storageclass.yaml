@@ -1,0 +1,15 @@
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+
+metadata:
+  name: secure-local
+
+provisioner: rancher.io/local-path
+
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+
+parameters:
+  userPattern: "10001"
+  groupPattern: "10001"
+  permPattern: "0750"

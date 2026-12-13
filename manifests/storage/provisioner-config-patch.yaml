@@ -1,0 +1,30 @@
+data:
+  setup: |-
+    #!/bin/sh
+    set -eu
+
+    volume_user="${VOL_USER:-0}"
+    volume_group="${VOL_GROUP:-0}"
+    volume_mode="${VOL_PERM:-0777}"
+
+    mkdir -p -m 0700 "$VOL_DIR"
+
+    chown "${volume_user}:${volume_group}" "$VOL_DIR"
+    chmod "$volume_mode" "$VOL_DIR"
+
+  helperPod.yaml: |-
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: helper-pod
+    spec:
+      priorityClassName: system-node-critical
+      tolerations:
+        - operator: Exists
+          effect: NoSchedule
+        - operator: Exists
+          effect: NoExecute
+      containers:
+        - name: helper-pod
+          image: docker.io/library/busybox:1.37
+          imagePullPolicy: IfNotPresent

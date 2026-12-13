@@ -1,0 +1,48 @@
+spec:
+  strategy:
+    type: Recreate
+    rollingUpdate: null
+
+  template:
+    spec:
+      containers:
+        - name: local-path-provisioner
+          image: docker.io/rancher/local-path-provisioner:v0.0.37@sha256:e757967a5ec338f6a9b371c5a9688bedaa8c3578ea3dd4db329ea0084be0a86f
+
+          imagePullPolicy: IfNotPresent
+
+          command:
+            - local-path-provisioner
+            - --debug
+            - start
+            - --helper-image
+            - docker.io/library/busybox:1.37
+            - --config
+            - /etc/config/config.json
+
+          ports:
+            - name: health
+              containerPort: 8080
+              protocol: TCP
+
+          startupProbe:
+            httpGet:
+              path: /health
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 12
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 10
+
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: health
+            initialDelaySeconds: 5
+            periodSeconds: 5
