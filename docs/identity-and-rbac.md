@@ -46,8 +46,8 @@ The default ServiceAccount remains unchanged.
 The following manifests were updated:
 
 - manifests/deployment.yaml
-- manifests/storage/deployment.yaml
-- manifests/storage/statefulset.yaml
+- manifests/storage/base/deployment.yaml
+- manifests/storage/base/statefulset.yaml
 - manifests/network/network-client.yaml
 
 Each workload specifies its dedicated ServiceAccount using

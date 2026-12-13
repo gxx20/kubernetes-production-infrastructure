@@ -88,12 +88,12 @@ to avoid overlapping replicas during planned updates.
 Apply the PVC:
 
     kubectl --context kind-production-lab apply \
-      -f manifests/storage/pvc.yaml
+      -f manifests/storage/base/pvc.yaml
 
 Deploy the application:
 
     kubectl --context kind-production-lab apply \
-      -f manifests/storage/deployment.yaml
+      -f manifests/storage/base/deployment.yaml
 
 Wait for the application:
 
@@ -163,12 +163,12 @@ respective /data directories on port 8080.
 Create the Headless Service:
 
     kubectl --context kind-production-lab apply \
-      -f manifests/storage/headless-service.yaml
+      -f manifests/storage/base/headless-service.yaml
 
 Deploy the StatefulSet:
 
     kubectl --context kind-production-lab apply \
-      -f manifests/storage/statefulset.yaml
+      -f manifests/storage/base/statefulset.yaml
 
 Wait for both replicas:
 
