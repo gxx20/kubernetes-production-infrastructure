@@ -32,6 +32,13 @@ spec:
       serviceAccountName: stateful-sa
       automountServiceAccountToken: false
 
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+
       containers:
         - name: storage-server
           image: busybox:1.37
@@ -39,11 +46,19 @@ spec:
           command:
             - sh
             - -c
-            - httpd -f -p 8080 -h /data
+            - umask 027; exec httpd -f -p 8080 -h /data
 
           ports:
             - name: http
               containerPort: 8080
+
+          securityContext:
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
 
           resources:
             requests:
