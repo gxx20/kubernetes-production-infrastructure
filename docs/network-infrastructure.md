@@ -200,3 +200,32 @@ physical-host fault tolerance.
 - https://helm.sh/docs/
 - https://kubernetes-sigs.github.io/cloud-provider-kind/
 - https://www.envoyproxy.io/docs/
+
+## Automated deployment validation
+
+The network installation script was successfully rerun
+on the existing Kubernetes cluster on December 13, 2026.
+
+The operation preserved the network configuration,
+including the existing load balancer address and
+published HTTP port.
+
+Helm reported revision 6 with a deployed status.
+The GatewayClass, Gateway and HTTPRoute remained valid.
+
+A second gateway resilience test was performed after
+the configuration was reapplied.
+
+| Metric | First test | Second test |
+|---|---|---|
+| Successful requests | 60/60 | 60/60 |
+| Failed requests | 0 | 0 |
+| Recovery check duration | 10 s | 11 s |
+| Final ready replicas | 2/2 | 2/2 |
+
+Across both experiments, all 120 sampled HTTP requests
+succeeded. The mean recovery check duration was 10.5 seconds.
+
+These results demonstrate successful configuration
+reapplication on the existing cluster. Installation
+on a newly created cluster has not yet been validated.
