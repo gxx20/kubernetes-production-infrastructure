@@ -56,11 +56,19 @@ PORT_BINDINGS=$(docker port "$LB_CONTAINER")
 
 echo "$PORT_BINDINGS"
 
-if echo "$PORT_BINDINGS" | grep -Eq \
-    '0\.0\.0\.0:|\[::\]:'; then
-    echo "ERROR: Non-local port publication detected." >&2
+if [[ -z "$PORT_BINDINGS" ]]; then
+    echo "ERROR: Expected administrative port mapping is missing." >&2
     exit 1
 fi
+
+PORT_PATTERN='^10000/tcp[[:space:]]+->[[:space:]]+(127\.0\.0\.1|\[::1\]):[0-9]+$'
+
+while IFS= read -r binding; do
+    if [[ ! "$binding" =~ $PORT_PATTERN ]]; then
+        echo "ERROR: Unexpected port binding: $binding" >&2
+        exit 1
+    fi
+done <<< "$PORT_BINDINGS"
 
 if [[ -n $(docker port "$LB_CONTAINER" 80/tcp 2>/dev/null || true) ]] ||
    [[ -n $(docker port "$LB_CONTAINER" 443/tcp 2>/dev/null || true) ]]; then
