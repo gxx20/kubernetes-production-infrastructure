@@ -29,6 +29,9 @@ spec:
         app: stateful-app
 
     spec:
+      serviceAccountName: stateful-sa
+      automountServiceAccountToken: false
+
       containers:
         - name: storage-server
           image: busybox:1.37

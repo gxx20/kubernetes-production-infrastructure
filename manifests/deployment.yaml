@@ -18,6 +18,9 @@ spec:
         app: nginx
 
     spec:
+      serviceAccountName: nginx-sa
+      automountServiceAccountToken: false
+
       containers:
         - name: nginx
           image: nginx:1.28-alpine

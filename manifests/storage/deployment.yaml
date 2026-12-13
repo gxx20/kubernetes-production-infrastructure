@@ -21,6 +21,9 @@ spec:
         app: storage-app
 
     spec:
+      serviceAccountName: storage-sa
+      automountServiceAccountToken: false
+
       containers:
         - name: storage-client
           image: busybox:1.37
