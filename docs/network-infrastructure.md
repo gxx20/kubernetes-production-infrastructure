@@ -229,3 +229,33 @@ succeeded. The mean recovery check duration was 10.5 seconds.
 These results demonstrate successful configuration
 reapplication on the existing cluster. Installation
 on a newly created cluster has not yet been validated.
+
+## Security Architecture Update
+
+The original host-level HTTP and HTTPS port publications
+were removed during the infrastructure security stage.
+
+Cloud Provider KIND now operates with application port
+mapping disabled.
+
+Local application access is provided through an explicitly
+loopback-bound Kubernetes port-forward.
+
+Complete load balancer resilience experiments are performed
+from a restricted Docker client connected to the KIND network.
+
+The original port mapping configuration documented above
+is retained for historical reference and is no longer
+the recommended startup configuration.
+
+The updated startup procedure is available through:
+
+    ./scripts/start-cloud-provider.sh
+
+The updated resilience test is available through:
+
+    ./scripts/test-gateway-resilience.sh
+
+For the complete security configuration, experimental
+results, and known limitations, see
+[Load Balancer Security and Resilience](loadbalancer-security.md).

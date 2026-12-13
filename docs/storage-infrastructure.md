@@ -379,3 +379,41 @@ durability, performance and recovery requirements.
 - https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/
 - https://kubernetes.io/docs/concepts/services-networking/service/
 - https://github.com/rancher/local-path-provisioner
+
+## Post-Restart Persistence Validation
+
+An additional persistence experiment was performed on
+December 13, 2026, following a Docker Desktop restart
+during the load balancer security improvements.
+
+All three Kubernetes nodes returned to the Ready state,
+and all persistent volume claims remained Bound to their
+original persistent volumes.
+
+The reference files were verified using SHA-256 checksums.
+
+| Workload | File | Result |
+| --- | --- | --- |
+| storage-app | /data/test.txt | Unchanged |
+| stateful-app-0 | /data/index.html | Unchanged |
+| stateful-app-1 | /data/index.html | Unchanged |
+
+Reference SHA-256 checksums:
+
+    storage-app:
+    c2b71e0ccde05ae32e0c65236a129c64c21db91df79091d9ae060e7973ca8414
+
+    stateful-app-0:
+    48f578c1cb04e43f97fe9c8e00f2ea111a2a71eaf66712da97376cfd67b07206
+
+    stateful-app-1:
+    3287ac401b3d27d16a62080e1540e53741cb9c8cf5a2105465600502af9a2b33
+
+All three checksums matched their original values.
+
+This experiment demonstrates data persistence across a
+Docker Desktop restart while the original KIND node
+containers and their storage remain intact.
+
+It does not demonstrate recovery following node destruction,
+physical disk failure, or permanent storage loss.
