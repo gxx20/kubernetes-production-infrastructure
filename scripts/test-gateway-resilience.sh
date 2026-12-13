@@ -5,117 +5,183 @@ set -euo pipefail
 CONTEXT="kind-production-lab"
 NAMESPACE="traefik"
 DEPLOYMENT="traefik"
-HOST="nginx.production.test"
-REQUESTS=60
-LOG_FILE=$(mktemp)
+DOCKER_NETWORK="kind"
+HOSTNAME_HTTP="nginx.production.test"
+
+REQUEST_COUNT=60
+REQUEST_INTERVAL=1
+FAILURE_DELAY=5
+TIMEOUT="180s"
+
+CLIENT_NAME="gateway-test-$$"
+RESULT_FILE=$(mktemp)
 
 k() {
     kubectl --context "$CONTEXT" -n "$NAMESPACE" "$@"
 }
 
-trap 'rm -f "$LOG_FILE"' EXIT
+cleanup() {
+    docker rm -f "$CLIENT_NAME" >/dev/null 2>&1 || true
+    rm -f "$RESULT_FILE"
+}
+
+trap cleanup EXIT
+
+echo "Checking gateway infrastructure."
+
+k rollout status "deployment/$DEPLOYMENT" \
+    --timeout="$TIMEOUT"
 
 LB_CONTAINER=$(docker ps \
     --filter "label=io.x-k8s.cloud-provider-kind.loadbalancer.name=production-lab/traefik/traefik" \
     --format '{{.Names}}')
 
 if [[ -z "$LB_CONTAINER" ]]; then
-    echo "Load balancer container not found."
+    echo "ERROR: LoadBalancer container not found." >&2
     exit 1
 fi
 
-HTTP_PORT=$(docker port "$LB_CONTAINER" 80/tcp \
-    | head -n 1 | awk -F: '{print $NF}')
-
-if [[ -z "$HTTP_PORT" ]]; then
-    echo "HTTP port mapping not found."
+if [[ $(printf '%s\n' "$LB_CONTAINER" | wc -l) -ne 1 ]]; then
+    echo "ERROR: Multiple LoadBalancer containers found." >&2
     exit 1
 fi
 
-k rollout status "deployment/$DEPLOYMENT" --timeout=120s
+echo "LoadBalancer: $LB_CONTAINER"
+echo "Docker network: $DOCKER_NETWORK"
 
-POD=$(k get pods \
+echo
+echo "Checking published ports."
+
+PORT_BINDINGS=$(docker port "$LB_CONTAINER")
+
+echo "$PORT_BINDINGS"
+
+if echo "$PORT_BINDINGS" | grep -Eq \
+    '0\.0\.0\.0:|\[::\]:'; then
+    echo "ERROR: Non-local port publication detected." >&2
+    exit 1
+fi
+
+if [[ -n $(docker port "$LB_CONTAINER" 80/tcp 2>/dev/null || true) ]] ||
+   [[ -n $(docker port "$LB_CONTAINER" 443/tcp 2>/dev/null || true) ]]; then
+    echo "ERROR: Application ports must not be published." >&2
+    exit 1
+fi
+
+echo "Port publication validation passed."
+
+echo
+echo "Starting isolated HTTP test client."
+
+docker run -d --rm \
+    --name "$CLIENT_NAME" \
+    --network "$DOCKER_NETWORK" \
+    --user 10001:10001 \
+    --cap-drop ALL \
+    --security-opt no-new-privileges:true \
+    --read-only \
+    busybox:1.37 \
+    sleep infinity >/dev/null
+
+docker exec "$CLIENT_NAME" \
+    wget -T 5 -qO- \
+    --header="Host: $HOSTNAME_HTTP" \
+    "http://${LB_CONTAINER}:80/" >/dev/null
+
+TARGET_POD=$(k get pods \
     -l app.kubernetes.io/name=traefik \
+    --field-selector=status.phase=Running \
     -o jsonpath='{.items[0].metadata.name}')
 
-if [[ -z "$POD" ]]; then
-    echo "No Traefik pod found."
+if [[ -z "$TARGET_POD" ]]; then
+    echo "ERROR: No Traefik pod found." >&2
     exit 1
 fi
 
-echo "Load balancer: $LB_CONTAINER"
-echo "Published HTTP port: $HTTP_PORT"
-echo "Initial Traefik pod distribution:"
-k get pods -l app.kubernetes.io/name=traefik -o wide
+echo "Target pod: $TARGET_POD"
 
-echo "Starting external HTTP requests."
+echo
+echo "Starting $REQUEST_COUNT HTTP requests."
 
-(
-    for ((i=1; i<=REQUESTS; i++)); do
-        CODE=$(curl --silent --show-error \
-            --noproxy '*' \
-            --connect-timeout 2 \
-            --max-time 3 \
-            --output /dev/null \
-            --write-out '%{http_code}' \
-            --resolve "$HOST:$HTTP_PORT:127.0.0.1" \
-            "http://$HOST:$HTTP_PORT/" \
-            2>/dev/null) || CODE="000"
+docker exec "$CLIENT_NAME" sh -c '
+    target="$1"
+    host="$2"
+    count="$3"
+    interval="$4"
 
-        echo "$(date -u '+%H:%M:%S') HTTP $CODE"
-        sleep 1
+    i=1
+
+    while [ "$i" -le "$count" ]; do
+        timestamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+
+        if response=$(wget -T 5 -S -O- \
+            --header="Host: $host" \
+            "http://$target:80/" 2>&1) &&
+            printf "%s\n" "$response" |
+                grep -q "HTTP/1.1 200 OK" &&
+            printf "%s\n" "$response" |
+                grep -q "Welcome to nginx"; then
+
+            printf "%s Request %02d OK\n" "$timestamp" "$i"
+        else
+            printf "%s Request %02d FAILED\n" "$timestamp" "$i"
+        fi
+
+        i=$((i + 1))
+
+        if [ "$i" -le "$count" ]; then
+            sleep "$interval"
+        fi
     done
-) > "$LOG_FILE" &
+' sh "$LB_CONTAINER" "$HOSTNAME_HTTP" \
+    "$REQUEST_COUNT" "$REQUEST_INTERVAL" \
+    > "$RESULT_FILE" 2>&1 &
 
-CLIENT_PID=$!
+REQUEST_PID=$!
 
-sleep 5
+sleep "$FAILURE_DELAY"
 
-echo "Deleting Traefik pod: $POD"
-echo "Deletion started at: $(date -u '+%H:%M:%S UTC')"
+echo
+echo "Deleting Traefik pod at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
 START=$(date +%s)
-RECOVERY_STATUS=0
 
-k delete pod "$POD" --wait=false
+k delete pod "$TARGET_POD" --timeout="$TIMEOUT"
 
-if ! k wait --for=delete "pod/$POD" --timeout=120s; then
-    RECOVERY_STATUS=1
-fi
+k rollout status "deployment/$DEPLOYMENT" \
+    --timeout="$TIMEOUT"
 
-if ! k rollout status "deployment/$DEPLOYMENT" --timeout=120s; then
-    RECOVERY_STATUS=1
-fi
+RECOVERY_DURATION=$(($(date +%s) - START))
 
-END=$(date +%s)
-ELAPSED=$((END - START))
+echo "Gateway recovery check: ${RECOVERY_DURATION}s"
+echo "Recovery completed at $(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
-echo "Recovery check ended at: $(date -u '+%H:%M:%S UTC')"
-echo "Recovery check duration: ${ELAPSED}s"
-
-echo "Final Traefik pod distribution:"
-k get pods -l app.kubernetes.io/name=traefik -o wide
-
-wait "$CLIENT_PID"
+wait "$REQUEST_PID"
 
 echo
 echo "HTTP request results:"
-cat "$LOG_FILE"
 
-SUCCESS=$(awk '$3 == "200" {n++} END {print n+0}' "$LOG_FILE")
-FAILED=$(awk '$3 != "200" {n++} END {print n+0}' "$LOG_FILE")
-TOTAL=$((SUCCESS + FAILED))
+cat "$RESULT_FILE"
+
+SUCCESS_COUNT=$(grep -c ' OK$' "$RESULT_FILE" || true)
+FAILURE_COUNT=$(grep -c ' FAILED$' "$RESULT_FILE" || true)
+
+READY_REPLICAS=$(k get deployment "$DEPLOYMENT" \
+    -o jsonpath='{.status.readyReplicas}')
 
 echo
-echo "Test summary:"
-echo "Total requests: $TOTAL"
-echo "Successful requests: $SUCCESS"
-echo "Failed requests: $FAILED"
-echo "Recovery check duration: ${ELAPSED}s"
+echo "Gateway resilience test summary:"
+echo "Total expected requests: $REQUEST_COUNT"
+echo "Successful requests: $SUCCESS_COUNT"
+echo "Failed requests: $FAILURE_COUNT"
+echo "Ready Traefik replicas: $READY_REPLICAS"
+echo "Recovery check duration: ${RECOVERY_DURATION}s"
 
-if [[ "$TOTAL" -ne "$REQUESTS" || "$FAILED" -ne 0 || "$RECOVERY_STATUS" -ne 0 ]]; then
-    echo "Gateway resilience test failed."
+if [[ "$SUCCESS_COUNT" -eq "$REQUEST_COUNT" &&
+      "$FAILURE_COUNT" -eq 0 &&
+      "$READY_REPLICAS" -eq 2 ]]; then
+    echo "Gateway resilience test passed."
+else
+    echo "Gateway resilience test failed." >&2
     exit 1
 fi
-
-echo "Gateway resilience test passed."
