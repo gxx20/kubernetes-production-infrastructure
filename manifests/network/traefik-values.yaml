@@ -1,0 +1,44 @@
+deployment:
+  replicas: 2
+
+providers:
+  kubernetesCRD:
+    enabled: false
+
+  kubernetesIngress:
+    enabled: false
+
+  kubernetesGateway:
+    enabled: true
+
+gatewayClass:
+  enabled: true
+
+gateway:
+  enabled: true
+  name: production-gateway
+
+  listeners:
+    web:
+      port: 8000
+      protocol: HTTP
+      namespacePolicy:
+        from: All
+
+service:
+  spec:
+    type: LoadBalancer
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+log:
+  level: INFO
+
+accessLog:
+  enabled: true
