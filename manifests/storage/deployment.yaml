@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: storage-app
+  namespace: production
+
+spec:
+  replicas: 1
+
+  strategy:
+    type: Recreate
+
+  selector:
+    matchLabels:
+      app: storage-app
+
+  template:
+    metadata:
+      labels:
+        app: storage-app
+
+    spec:
+      containers:
+        - name: storage-client
+          image: busybox:1.37
+
+          command:
+            - sh
+            - -c
+            - sleep infinity
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+
+          volumeMounts:
+            - name: persistent-data
+              mountPath: /data
+
+      volumes:
+        - name: persistent-data
+          persistentVolumeClaim:
+            claimName: application-data
