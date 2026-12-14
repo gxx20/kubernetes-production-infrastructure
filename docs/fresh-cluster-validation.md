@@ -252,5 +252,76 @@ Container security, storage and HTTP tests cover
 specific failure scenarios rather than every
 possible operational failure.
 
-Cleanup of the temporary cluster is a separate
-final validation step.
+The temporary cluster was removed after completing
+the validation campaigns. The final cleanup results
+are recorded below.
+
+## Final cleanup and regression validation
+
+The temporary Traefik Service was deleted while
+Cloud Provider KIND remained active.
+
+The controller removed the validation LoadBalancer
+without removing the original production LoadBalancer.
+
+The validation KIND cluster was then deleted.
+
+The original Kubernetes context remained active.
+
+### Resource preservation
+
+Resource identities were captured before and after
+the cleanup operation.
+
+| Resource | Preserved identities |
+|---|---:|
+| Application pods | 7/7 |
+| Application PVCs | 3/3 |
+| Traefik pods | 2/2 |
+| Traefik Service | 1/1 |
+| PersistentVolumes | 3/3 |
+| Total | 16/16 |
+
+All three resource comparison commands returned
+exit status 0.
+
+The three historical application files retained
+their original SHA-256 hashes.
+
+### Final availability checks
+
+| Component | Result |
+|---|---|
+| Kubernetes nodes | 3/3 Ready |
+| Application pods | 7/7 Running |
+| Traefik pods | 2/2 Running |
+| Application PVCs | 3/3 Bound |
+| Gateway Programmed | True |
+| Internal HTTP routing | 200 OK |
+| Envoy HTTP routing | 200 OK |
+
+Both HTTP requests returned the expected Nginx
+page containing 615 bytes.
+
+The remaining LoadBalancer retained its address
+of 172.19.0.6. Its administrative port remained
+published on host loopback interfaces only.
+
+### Resource consumption
+
+Docker container memory usage was recorded before
+and after the temporary cluster was removed.
+
+| Measurement | Memory usage |
+|---|---:|
+| Before cleanup | Approximately 4.06 GiB |
+| After cleanup | Approximately 2.81 GiB |
+| Observed reduction | Approximately 1.25 GiB |
+| Relative reduction | Approximately 30.8% |
+
+These values represent point-in-time container
+memory measurements rather than total host
+memory availability.
+
+The fresh cluster validation and cleanup
+were completed successfully on December 14, 2026.
