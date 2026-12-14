@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-CONTEXT="kind-production-lab"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 TRAEFIK_NAMESPACE="traefik"
 TRAEFIK_CHART_VERSION="43.2.0"
 GATEWAY_API_VERSION="v1.7.0"
@@ -16,6 +16,8 @@ k() {
     kubectl --context "$CONTEXT" "$@"
 }
 
+echo "Starting network infrastructure installation."
+echo "Context: $CONTEXT"
 echo "Checking Kubernetes connectivity."
 k get nodes
 

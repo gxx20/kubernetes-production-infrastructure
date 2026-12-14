@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-CONTEXT="kind-production-lab"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 NAMESPACE="traefik"
 DEPLOYMENT="traefik"
 DOCKER_NETWORK="kind"
@@ -12,6 +12,37 @@ REQUEST_COUNT=60
 REQUEST_INTERVAL=1
 FAILURE_DELAY=5
 TIMEOUT="180s"
+
+echo "Starting gateway resilience validation."
+echo "Context: $CONTEXT"
+echo "Namespace: $NAMESPACE"
+
+case "$CONTEXT" in
+    kind-?*)
+        KIND_CLUSTER="${CONTEXT#kind-}"
+        ;;
+    *)
+        echo "ERROR: A KIND context is required." >&2
+        exit 1
+        ;;
+esac
+
+echo "KIND cluster: $KIND_CLUSTER"
+
+kubectl --context "$CONTEXT" get nodes
+
+KUBE_NODES=$(kubectl --context "$CONTEXT" get nodes \
+    -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' \
+    | sort)
+
+KIND_NODES=$(kind get nodes --name "$KIND_CLUSTER" | sort)
+
+if [[ -z "$KUBE_NODES" || "$KUBE_NODES" != "$KIND_NODES" ]]; then
+    echo "ERROR: Kubernetes and KIND node identities differ." >&2
+    exit 1
+fi
+
+echo "Kubernetes and KIND node names match."
 
 CLIENT_NAME="gateway-test-$$"
 RESULT_FILE=$(mktemp)
@@ -33,7 +64,7 @@ k rollout status "deployment/$DEPLOYMENT" \
     --timeout="$TIMEOUT"
 
 LB_CONTAINER=$(docker ps \
-    --filter "label=io.x-k8s.cloud-provider-kind.loadbalancer.name=production-lab/traefik/traefik" \
+    --filter "label=io.x-k8s.cloud-provider-kind.loadbalancer.name=${KIND_CLUSTER}/${NAMESPACE}/traefik" \
     --format '{{.Names}}')
 
 if [[ -z "$LB_CONTAINER" ]]; then
@@ -45,6 +76,22 @@ if [[ $(printf '%s\n' "$LB_CONTAINER" | wc -l) -ne 1 ]]; then
     echo "ERROR: Multiple LoadBalancer containers found." >&2
     exit 1
 fi
+
+SERVICE_IP=$(k get service traefik \
+    -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
+
+DOCKER_IP=$(docker inspect "$LB_CONTAINER" \
+    --format '{{(index .NetworkSettings.Networks "kind").IPAddress}}')
+
+echo "Kubernetes Service IP: $SERVICE_IP"
+echo "Docker LoadBalancer IP: $DOCKER_IP"
+
+if [[ -z "$SERVICE_IP" || "$SERVICE_IP" != "$DOCKER_IP" ]]; then
+    echo "ERROR: LoadBalancer IP mismatch." >&2
+    exit 1
+fi
+
+echo "PASS: LoadBalancer IP addresses match."
 
 echo "LoadBalancer: $LB_CONTAINER"
 echo "Docker network: $DOCKER_NETWORK"
