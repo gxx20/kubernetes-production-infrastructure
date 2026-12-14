@@ -612,3 +612,55 @@ under the production security configuration.
 Automated validation provides a repeatable foundation for
 future infrastructure changes and continuous integration.
 
+
+## 16. Experimental Environment Cleanup
+
+After the automated validation script and network security
+documentation were completed, the original experimental
+namespaces were removed.
+
+The cleanup removed the following resources:
+
+- network-policy-validation namespace.
+- network-policy-peer namespace.
+- Seven experimental pods.
+- One experimental ClusterIP Service.
+
+The original experimental manifests remain version-controlled
+to preserve test reproducibility.
+
+Before and after the cleanup, the identities and specifications
+of fourteen production resources were compared:
+
+- Seven application and diagnostic pods.
+- Three persistent volume claims.
+- Four NetworkPolicies.
+
+The comparison confirmed that these resources remained unchanged.
+
+Post-cleanup validation produced the following results:
+
+| Validation | Result |
+|---|---|
+| Production resource comparison | Passed |
+| Nginx HTTP connectivity | HTTP 200 |
+| StatefulSet replica 0 | HTTP 200 |
+| StatefulSet replica 1 | HTTP 200 |
+| Traefik gateway connectivity | HTTP 200 |
+| Internal DNS resolution | Passed |
+| Original persistent file checksums | 3/3 preserved |
+| Kubernetes nodes | 3/3 Ready |
+| Production pods | 7/7 Ready |
+| Traefik replicas | 2/2 Ready |
+| Persistent volume claims | 3/3 Bound |
+| Production NetworkPolicies | 4/4 active |
+
+The Envoy administration port remained published exclusively
+on the host loopback interfaces.
+
+No experimental namespaces remained after the cleanup.
+
+These checks confirmed that the experimental environments could
+be removed without modifying the inspected production resources
+or disrupting the tested application communication paths.
+
