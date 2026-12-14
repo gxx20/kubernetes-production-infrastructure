@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-CONTEXT="kind-production-lab"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 NAMESPACE="production"
 
 SERVICE_ACCOUNTS=(
@@ -32,6 +32,11 @@ FAILED=0
 ERRORS=0
 
 echo "Starting RBAC least privilege validation."
+echo "Context: $CONTEXT"
+echo "Namespace: $NAMESPACE"
+
+kubectl --context "$CONTEXT" get nodes >/dev/null
+kubectl --context "$CONTEXT" get namespace "$NAMESPACE" >/dev/null
 
 for ACCOUNT in "${SERVICE_ACCOUNTS[@]}"; do
 

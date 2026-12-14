@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-CONTEXT="kind-production-lab"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 NAMESPACE="production"
 CLIENT="network-client"
 URL="http://nginx.production.svc.cluster.local"
@@ -21,11 +21,16 @@ cleanup() {
 
 trap cleanup EXIT
 
-if ! k get pod "$CLIENT" >/dev/null 2>&1; then
-    k run "$CLIENT" \
-        --image=busybox:1.37 \
-        --restart=Never \
-        --command -- sleep 3600
+echo "Preparing HTTP continuity validation."
+echo "Context: $CONTEXT"
+echo "Namespace: $NAMESPACE"
+
+kubectl --context "$CONTEXT" get nodes >/dev/null
+
+if ! k get pod "$CLIENT" >/dev/null; then
+    echo "ERROR: The hardened network client is unavailable." >&2
+    echo "Deploy manifests/network/network-client.yaml first." >&2
+    exit 1
 fi
 
 k wait --for=condition=Ready \
@@ -61,7 +66,8 @@ echo "Deletion test started at: $(date -u '+%H:%M:%S UTC')"
 
 RECOVERY_STATUS=0
 
-"$SCRIPT_DIR/test-pod-recovery.sh" || RECOVERY_STATUS=$?
+KUBE_CONTEXT="$CONTEXT" \
+    "$SCRIPT_DIR/test-pod-recovery.sh" || RECOVERY_STATUS=$?
 
 echo "Recovery test ended at: $(date -u '+%H:%M:%S UTC')"
 

@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-CONTEXT="kind-production-lab"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 NAMESPACE="production"
 DEPLOYMENT="nginx"
 TIMEOUT=120
@@ -11,6 +11,11 @@ k() {
     kubectl --context "$CONTEXT" -n "$NAMESPACE" "$@"
 }
 
+echo "Starting Nginx pod recovery validation."
+echo "Context: $CONTEXT"
+echo "Namespace: $NAMESPACE"
+
+kubectl --context "$CONTEXT" get nodes >/dev/null
 k rollout status "deployment/$DEPLOYMENT" --timeout=120s
 
 EXPECTED=$(k get deployment "$DEPLOYMENT" \
