@@ -11,3 +11,23 @@ kubeconfig.yaml
 .kube/
 *.log
 *.tmp
+
+# Local secrets and credentials
+.local-secrets/
+*.secret.yaml
+*.secret.yml
+*.secret.json
+*.credentials
+credentials.json
+credentials.yaml
+
+# Private keys and certificate stores
+*.p12
+*.pfx
+*.jks
+
+# Encryption configuration and cluster backups
+encryption-config.yaml
+encryption-config.json
+.etcd-backups/
+*.snapshot
