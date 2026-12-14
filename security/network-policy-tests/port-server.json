@@ -1,0 +1,91 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "netpol-port-server",
+    "namespace": "network-policy-validation",
+    "labels": {
+      "app": "netpol-port-server"
+    }
+  },
+  "spec": {
+    "automountServiceAccountToken": false,
+    "containers": [
+      {
+        "command": [
+          "sh",
+          "-ec",
+          "echo 'Network policy port validation' > /www/index.html; httpd -p 8080 -h /www; exec httpd -f -p 9090 -h /www"
+        ],
+        "image": "busybox:1.37",
+        "name": "test",
+        "resources": {
+          "limits": {
+            "cpu": "100m",
+            "memory": "32Mi"
+          },
+          "requests": {
+            "cpu": "25m",
+            "memory": "16Mi"
+          }
+        },
+        "securityContext": {
+          "allowPrivilegeEscalation": false,
+          "capabilities": {
+            "drop": [
+              "ALL"
+            ]
+          },
+          "privileged": false,
+          "readOnlyRootFilesystem": true
+        },
+        "ports": [
+          {
+            "name": "http-primary",
+            "containerPort": 8080,
+            "protocol": "TCP"
+          },
+          {
+            "name": "http-secondary",
+            "containerPort": 9090,
+            "protocol": "TCP"
+          }
+        ],
+        "readinessProbe": {
+          "tcpSocket": {
+            "port": 9090
+          },
+          "initialDelaySeconds": 1,
+          "periodSeconds": 2
+        },
+        "volumeMounts": [
+          {
+            "name": "web-content",
+            "mountPath": "/www"
+          }
+        ]
+      }
+    ],
+    "restartPolicy": "Never",
+    "securityContext": {
+      "runAsGroup": 10001,
+      "runAsNonRoot": true,
+      "runAsUser": 10001,
+      "seccompProfile": {
+        "type": "RuntimeDefault"
+      },
+      "fsGroup": 10001
+    },
+    "nodeSelector": {
+      "kubernetes.io/hostname": "production-lab-worker"
+    },
+    "volumes": [
+      {
+        "name": "web-content",
+        "emptyDir": {
+          "sizeLimit": "16Mi"
+        }
+      }
+    ]
+  }
+}
