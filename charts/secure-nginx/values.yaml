@@ -1,5 +1,14 @@
 replicaCount: 3
 
+deploymentStrategy:
+  maxUnavailable: 0
+  maxSurge: 1
+  minReadySeconds: 10
+
+termination:
+  gracePeriodSeconds: 30
+  preStopDelaySeconds: 5
+
 image:
   repository: nginx
   tag: "1.28-alpine"
