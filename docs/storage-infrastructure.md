@@ -294,7 +294,7 @@ replicas if an error occurs during scaling.
 
 ### Running the automated test
 
-    ./scripts/test-storage-persistence.sh
+    KUBE_CONTEXT=kind-production-lab ./scripts/test-storage-persistence.sh
 
 The test intentionally replaces pods and temporarily
 reduces the StatefulSet replica count.

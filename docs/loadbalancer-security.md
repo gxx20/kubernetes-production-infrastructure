@@ -48,10 +48,12 @@ Cloud Provider KIND is started with:
 
 The startup command is also available through:
 
-    ./scripts/start-cloud-provider.sh
+    ALLOW_SHARED_CLOUD_PROVIDER=true ./scripts/start-cloud-provider.sh
 
-The startup script checks the required dependencies and cluster
-connectivity before launching the controller.
+The startup script checks the required dependencies, discovers
+local KIND clusters and requires explicit authorization before
+launching the shared controller. It does not restrict the
+controller to a single Kubernetes context.
 
 Its syntax has been validated. A complete execution of the
 wrapper script remains pending.

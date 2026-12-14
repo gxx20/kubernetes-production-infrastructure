@@ -56,7 +56,7 @@ provide more reliable experimental results.
 
 ## Reproducing the automated test
 
-    ./scripts/test-http-continuity.sh
+    KUBE_CONTEXT=kind-production-lab ./scripts/test-http-continuity.sh
 
 The script sends HTTP requests, triggers pod deletion,
 monitors replica recovery and counts successful and

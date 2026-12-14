@@ -86,7 +86,7 @@ Keep the provider running during the experiment.
 
 Apply the network configuration:
 
-    ./scripts/install-network.sh
+    KUBE_CONTEXT=kind-production-lab ./scripts/install-network.sh
 
 The installation script uses explicit Gateway API and
 Traefik chart versions. It checks the existing Nginx
@@ -155,18 +155,32 @@ at separate points in the script.
 
 ### Reproducing the experiment
 
-    ./scripts/test-gateway-resilience.sh
+    KUBE_CONTEXT=kind-production-lab ./scripts/test-gateway-resilience.sh
 
-The script discovers the published HTTP port, generates
-external HTTP traffic, deletes a Traefik pod and checks
-deployment recovery.
+The current script requires an explicit Kubernetes context.
+It compares Kubernetes and KIND node names, discovers the
+corresponding Envoy container and verifies the consistency
+of its address with the Kubernetes LoadBalancer Service.
+
+The script checks that published ports are restricted
+to the administrative port on host loopback interfaces.
+
+HTTP requests originate from a hardened temporary client
+connected to the KIND Docker network. During the test,
+one Traefik pod is deleted and deployment recovery is
+measured.
+
+Earlier experiments used a different port publication
+configuration. Their results are retained as historical
+measurements.
 
 ## Security considerations
 
 The current infrastructure is intended for a local
 laboratory environment.
 
-The following security improvements remain necessary:
+The following security improvements were identified
+during the original network validation:
 
 - Restrict access to the Envoy administration port.
 - Limit exposure of Docker published ports.
@@ -174,8 +188,17 @@ The following security improvements remain necessary:
 - Restrict cross-namespace route attachment.
 - Address Traefik HTTP header alias handling warnings.
 
+Host-side administrative port exposure and application
+port publication were subsequently restricted.
+
+The remaining TLS, route attachment and HTTP header
+handling requirements must still be addressed.
+
+See loadbalancer-security.md for the updated configuration
+and its limitations.
+
 The infrastructure should not be exposed to untrusted
-networks before these issues are addressed.
+networks without further security validation.
 
 ## Experimental limitations
 
@@ -250,11 +273,11 @@ the recommended startup configuration.
 
 The updated startup procedure is available through:
 
-    ./scripts/start-cloud-provider.sh
+    ALLOW_SHARED_CLOUD_PROVIDER=true ./scripts/start-cloud-provider.sh
 
 The updated resilience test is available through:
 
-    ./scripts/test-gateway-resilience.sh
+    KUBE_CONTEXT=kind-production-lab ./scripts/test-gateway-resilience.sh
 
 For the complete security configuration, experimental
 results, and known limitations, see

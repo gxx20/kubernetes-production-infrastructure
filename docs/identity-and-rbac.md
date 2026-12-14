@@ -128,7 +128,7 @@ The automated validation script is located at:
 
 Run the validation with:
 
-    ./scripts/test-rbac.sh
+    KUBE_CONTEXT=kind-production-lab ./scripts/test-rbac.sh
 
 The script checks twelve sensitive operations for each
 of the four dedicated ServiceAccounts.
