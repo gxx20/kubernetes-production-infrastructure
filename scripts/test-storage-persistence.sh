@@ -5,6 +5,7 @@ set -euo pipefail
 CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 NAMESPACE="${KUBE_NAMESPACE:-production}"
 STATEFULSET="stateful-app"
+HTTP_CLIENT="network-client"
 TIMEOUT="180s"
 
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
@@ -66,7 +67,7 @@ check_http() {
     local response
 
     for ((attempt=1; attempt<=15; attempt++)); do
-        if response=$(k exec deployment/storage-app -- \
+        if response=$(k exec "$HTTP_CLIENT" -- \
             wget -T 3 -qO- \
             "http://${pod}.${STATEFULSET}.${NAMESPACE}.svc.cluster.local:8080/${TEST_FILE}" \
             2>/dev/null); then
@@ -90,6 +91,11 @@ echo "Namespace: $NAMESPACE"
 echo "Checking cluster connectivity."
 kubectl --context "$CONTEXT" get nodes
 kubectl --context "$CONTEXT" get namespace "$NAMESPACE"
+
+echo "Checking network diagnostic client."
+
+k wait --for=condition=Ready "pod/$HTTP_CLIENT" \
+    --timeout="$TIMEOUT"
 
 echo "Checking storage workloads."
 
