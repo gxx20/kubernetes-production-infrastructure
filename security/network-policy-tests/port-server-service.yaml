@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: netpol-port-service
+  namespace: network-policy-validation
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: netpol-port-server
+
+  ports:
+    - name: http-primary
+      protocol: TCP
+      port: 80
+      targetPort: 8080
+
+    - name: http-secondary
+      protocol: TCP
+      port: 81
+      targetPort: 9090
