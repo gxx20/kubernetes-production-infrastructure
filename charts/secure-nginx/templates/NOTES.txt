@@ -1,0 +1,21 @@
+Secure Nginx release
+
+Release: {{ .Release.Name }}
+Namespace: {{ .Release.Namespace }}
+Chart version: {{ .Chart.Version }}
+Application version: {{ .Chart.AppVersion }}
+Replicas: {{ .Values.replicaCount }}
+
+Service endpoint:
+
+  http://{{ include "secure-nginx.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}
+
+Inspect the deployment:
+
+  kubectl -n {{ .Release.Namespace }} get deployment {{ include "secure-nginx.fullname" . }}
+
+Inspect the pods:
+
+  kubectl -n {{ .Release.Namespace }} get pods -l app.kubernetes.io/instance={{ .Release.Name }}
+
+Network policy enabled: {{ .Values.networkPolicy.enabled }}

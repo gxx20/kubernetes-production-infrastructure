@@ -1,0 +1,70 @@
+replicaCount: 3
+
+image:
+  repository: nginx
+  tag: "1.28-alpine"
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  create: true
+  name: ""
+
+automountServiceAccountToken: false
+
+containerPort: 8080
+
+service:
+  type: ClusterIP
+  port: 80
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  privileged: false
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 250m
+    memory: 128Mi
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 2
+  periodSeconds: 5
+
+livenessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+temporaryStorage:
+  sizeLimit: 64Mi
+
+networkPolicy:
+  enabled: true
+  allowTraefik: false
+  allowDiagnostics: true
+
+nodeSelector: {}
+
+affinity: {}
+
+tolerations: []

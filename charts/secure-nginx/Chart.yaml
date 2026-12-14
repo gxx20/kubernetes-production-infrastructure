@@ -1,0 +1,15 @@
+apiVersion: v2
+name: secure-nginx
+description: Hardened Nginx deployment for Kubernetes infrastructure
+type: application
+version: 0.1.0
+appVersion: "1.28"
+
+keywords:
+  - nginx
+  - kubernetes
+  - infrastructure
+  - security
+
+maintainers:
+  - name: Xuxin Guo

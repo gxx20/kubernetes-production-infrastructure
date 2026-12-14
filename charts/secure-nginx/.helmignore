@@ -1,0 +1,15 @@
+.DS_Store
+.git/
+.gitignore
+.vscode/
+.idea/
+*.tmp
+*.log
+*.swp
+*.bak
+*.pem
+*.key
+.env
+.env.*
+.local-secrets/
+.etcd-backups/
