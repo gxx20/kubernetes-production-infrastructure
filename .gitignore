@@ -31,3 +31,7 @@ encryption-config.yaml
 encryption-config.json
 .etcd-backups/
 *.snapshot
+
+# Python bytecode and cache files
+__pycache__/
+*.py[cod]
