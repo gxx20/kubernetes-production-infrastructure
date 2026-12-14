@@ -1,0 +1,127 @@
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: secret-env-client
+  namespace: secret-validation
+  labels:
+    app: secret-validation
+    component: environment-client
+
+spec:
+  restartPolicy: Always
+
+  serviceAccountName: secret-test-sa
+  automountServiceAccountToken: false
+
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+
+  containers:
+    - name: client
+      image: busybox:1.37
+
+      command:
+        - sh
+        - -c
+        - exec sleep infinity
+
+      env:
+        - name: APP_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: application-credentials
+              key: username
+
+        - name: APP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: application-credentials
+              key: password
+
+      securityContext:
+        privileged: false
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+
+      resources:
+        requests:
+          cpu: 25m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 32Mi
+
+---
+apiVersion: v1
+kind: Pod
+
+metadata:
+  name: secret-volume-client
+  namespace: secret-validation
+  labels:
+    app: secret-validation
+    component: volume-client
+
+spec:
+  restartPolicy: Always
+
+  serviceAccountName: secret-test-sa
+  automountServiceAccountToken: false
+
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+
+  containers:
+    - name: client
+      image: busybox:1.37
+
+      command:
+        - sh
+        - -c
+        - exec sleep infinity
+
+      securityContext:
+        privileged: false
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+
+      resources:
+        requests:
+          cpu: 25m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 32Mi
+
+      volumeMounts:
+        - name: application-credentials
+          mountPath: /run/secrets
+          readOnly: true
+
+  volumes:
+    - name: application-credentials
+      secret:
+        secretName: application-credentials
+        defaultMode: 0440
+        items:
+          - key: username
+            path: username
+
+          - key: password
+            path: password
