@@ -1,0 +1,23 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-stateful-ingress
+  namespace: production
+spec:
+  podSelector:
+    matchLabels:
+      app: stateful-app
+
+  policyTypes:
+    - Ingress
+
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: network-client
+              component: diagnostics
+
+      ports:
+        - protocol: TCP
+          port: 8080

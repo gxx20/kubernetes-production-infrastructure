@@ -1,0 +1,54 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-diagnostic-egress
+  namespace: production
+spec:
+  podSelector:
+    matchLabels:
+      app: network-client
+      component: diagnostics
+
+  policyTypes:
+    - Egress
+
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: nginx
+
+        - podSelector:
+            matchLabels:
+              app: stateful-app
+
+      ports:
+        - protocol: TCP
+          port: 8080
+
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+              app.kubernetes.io/instance: traefik-traefik
+
+      ports:
+        - protocol: TCP
+          port: 8000
+
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
