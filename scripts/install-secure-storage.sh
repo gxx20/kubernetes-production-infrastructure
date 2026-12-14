@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-CONTEXT="${KUBE_CONTEXT:-kind-production-lab}"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 NAMESPACE="local-path-storage"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

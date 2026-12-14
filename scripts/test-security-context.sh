@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-CONTEXT="${KUBE_CONTEXT:-kind-production-lab}"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 NAMESPACE="${KUBE_NAMESPACE:-production}"
 EXPECTED_UID="${EXPECTED_UID:-10001}"
 EXPECTED_GID="${EXPECTED_GID:-10001}"

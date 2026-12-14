@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-CONTEXT="${KUBE_CONTEXT:-kind-production-lab}"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 RUN_ID="$(date -u +%Y%m%d%H%M%S)-$$"
