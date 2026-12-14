@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-CONTEXT="kind-production-lab"
-NAMESPACE="production"
+CONTEXT="${KUBE_CONTEXT:?ERROR: Set KUBE_CONTEXT explicitly}"
+NAMESPACE="${KUBE_NAMESPACE:-production}"
 STATEFULSET="stateful-app"
 TIMEOUT="180s"
 
@@ -56,7 +56,7 @@ file_hash() {
 
 write_data() {
     k exec "$1" -- sh -c \
-        'printf "%s\n" "$1" > "$2"' \
+        'umask 027; printf "%s\n" "$1" > "$2"' \
         sh "$2" "/data/$TEST_FILE"
 }
 
@@ -82,6 +82,14 @@ check_http() {
 
     fail "HTTP validation failed: $pod"
 }
+
+echo "Starting storage persistence validation."
+echo "Context: $CONTEXT"
+echo "Namespace: $NAMESPACE"
+
+echo "Checking cluster connectivity."
+kubectl --context "$CONTEXT" get nodes
+kubectl --context "$CONTEXT" get namespace "$NAMESPACE"
 
 echo "Checking storage workloads."
 
