@@ -8,6 +8,10 @@ configMapGenerator:
     files:
       - infrastructure-overview.json
 
+  - name: application-overview-dashboard
+    files:
+      - application-overview.json
+
 generatorOptions:
   disableNameSuffixHash: true
 
