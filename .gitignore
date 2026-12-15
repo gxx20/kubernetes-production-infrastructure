@@ -35,3 +35,6 @@ encryption-config.json
 # Python bytecode and cache files
 __pycache__/
 *.py[cod]
+
+# Python virtual environment
+.venv/

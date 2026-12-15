@@ -1,0 +1,140 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+
+metadata:
+  name: irs-application-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: kubernetes-production-infrastructure
+    app.kubernetes.io/component: application-alerting
+
+spec:
+  groups:
+    - name: irs.application.availability
+      interval: 30s
+
+      rules:
+        - alert: ApplicationUnavailable
+          expr: |
+            probe_success{
+              environment="production",
+              application="nginx",
+              probe_type=~"gateway|service"
+            } == 0
+          for: 1m
+          labels:
+            severity: critical
+            team: infrastructure
+            notification: irs-webhook
+          annotations:
+            summary: "Production HTTP probe failed"
+            description: "The {{ $labels.probe_type }} probe has been failing for at least one minute."
+
+        - alert: ApplicationProbeMissing
+          expr: |
+            absent(
+              probe_success{
+                environment="production",
+                application="nginx",
+                probe_type="gateway"
+              }
+            )
+            or
+            absent(
+              probe_success{
+                environment="production",
+                application="nginx",
+                probe_type="service"
+              }
+            )
+          for: 2m
+          labels:
+            severity: critical
+            team: infrastructure
+            notification: irs-webhook
+          annotations:
+            summary: "Production HTTP probe metric missing"
+            description: "No recent metric is available for the {{ $labels.probe_type }} probe."
+
+        - alert: NginxInstanceDown
+          expr: |
+            nginx_up{
+              namespace=~"production|helm-validation"
+            } == 0
+          for: 1m
+          labels:
+            severity: critical
+            team: infrastructure
+            notification: irs-webhook
+          annotations:
+            summary: "Nginx instance unavailable"
+            description: "The exporter cannot successfully collect Nginx metrics from {{ $labels.namespace }}/{{ $labels.pod }}."
+
+    - name: irs.application.performance
+      interval: 30s
+
+      rules:
+        - alert: HighHTTPErrorRate
+          expr: |
+            (
+              100 *
+              (
+                sum(
+                  rate(traefik_entrypoint_requests_total{
+                    entrypoint="web",
+                    code=~"4..|5.."
+                  }[5m])
+                ) or vector(0)
+              )
+              /
+              (
+                sum(
+                  rate(traefik_entrypoint_requests_total{
+                    entrypoint="web"
+                  }[5m])
+                ) > 0
+              )
+            ) > 5
+            and
+            (
+              sum(
+                increase(traefik_entrypoint_requests_total{
+                  entrypoint="web"
+                }[5m])
+              ) >= 100
+            )
+          for: 2m
+          labels:
+            severity: warning
+            team: infrastructure
+            notification: irs-webhook
+          annotations:
+            summary: "High Traefik HTTP error rate"
+            description: "The HTTP error ratio on the web entrypoint is {{ printf \"%.2f\" $value }} percent with sufficient recent traffic."
+
+        - alert: HighHTTPProbeLatency
+          expr: |
+            (
+              probe_duration_seconds{
+                environment="production",
+                application="nginx",
+                probe_type=~"gateway|service"
+              } > 0.250
+            )
+            and
+            (
+              probe_success{
+                environment="production",
+                application="nginx",
+                probe_type=~"gateway|service"
+              } == 1
+            )
+          for: 2m
+          labels:
+            severity: warning
+            team: infrastructure
+            notification: irs-webhook
+          annotations:
+            summary: "High production HTTP probe latency"
+            description: "The {{ $labels.probe_type }} probe duration is {{ printf \"%.3f\" $value }} seconds."

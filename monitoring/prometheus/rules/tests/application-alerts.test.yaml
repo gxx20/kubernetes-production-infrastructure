@@ -1,0 +1,278 @@
+rule_files:
+- application-rules.yaml
+evaluation_interval: 30s
+tests:
+- name: Healthy application
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="gateway"}
+    values: 1+0x20
+  - series: probe_success{environment="production",application="nginx",probe_type="service"}
+    values: 1+0x20
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: ApplicationUnavailable
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: ApplicationProbeMissing
+    exp_alerts: []
+- name: Transient HTTP failure
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="gateway"}
+    values: 1 1 0 1 1 1 1
+  - series: probe_success{environment="production",application="nginx",probe_type="service"}
+    values: 1+0x6
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: ApplicationUnavailable
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: ApplicationUnavailable
+    exp_alerts: []
+- name: Persistent HTTP failure and recovery
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="gateway"}
+    values: 1 1 0 0 0 0 1 1
+  - series: probe_success{environment="production",application="nginx",probe_type="service"}
+    values: 1+0x7
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: ApplicationUnavailable
+    exp_alerts: []
+  - eval_time: 1m30s
+    alertname: ApplicationUnavailable
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: ApplicationUnavailable
+    exp_alerts:
+    - &id001
+      exp_labels:
+        environment: production
+        application: nginx
+        probe_type: gateway
+        team: infrastructure
+        notification: irs-webhook
+        severity: critical
+      exp_annotations:
+        summary: Production HTTP probe failed
+        description: The gateway probe has been failing for at least one minute.
+  - eval_time: 2m30s
+    alertname: ApplicationUnavailable
+    exp_alerts:
+    - *id001
+  - eval_time: 3m
+    alertname: ApplicationUnavailable
+    exp_alerts: []
+- name: Missing gateway probe
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="service"}
+    values: 1+0x12
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: ApplicationProbeMissing
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: ApplicationProbeMissing
+    exp_alerts:
+    - exp_labels:
+        environment: production
+        application: nginx
+        probe_type: gateway
+        team: infrastructure
+        notification: irs-webhook
+        severity: critical
+      exp_annotations:
+        summary: Production HTTP probe metric missing
+        description: No recent metric is available for the gateway probe.
+- name: Missing service probe
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="gateway"}
+    values: 1+0x12
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: ApplicationProbeMissing
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: ApplicationProbeMissing
+    exp_alerts:
+    - exp_labels:
+        environment: production
+        application: nginx
+        probe_type: service
+        team: infrastructure
+        notification: irs-webhook
+        severity: critical
+      exp_annotations:
+        summary: Production HTTP probe metric missing
+        description: No recent metric is available for the service probe.
+- name: Both production probes missing
+  interval: 30s
+  input_series: []
+  alert_rule_test:
+  - eval_time: 2m
+    alertname: ApplicationProbeMissing
+    exp_alerts:
+    - exp_labels:
+        environment: production
+        application: nginx
+        probe_type: gateway
+        team: infrastructure
+        notification: irs-webhook
+        severity: critical
+      exp_annotations:
+        summary: Production HTTP probe metric missing
+        description: No recent metric is available for the gateway probe.
+    - exp_labels:
+        environment: production
+        application: nginx
+        probe_type: service
+        team: infrastructure
+        notification: irs-webhook
+        severity: critical
+      exp_annotations:
+        summary: Production HTTP probe metric missing
+        description: No recent metric is available for the service probe.
+- name: Nginx failure and recovery
+  interval: 30s
+  input_series:
+  - series: nginx_up{namespace="production",pod="nginx-test"}
+    values: 1 1 0 0 0 0 1 1
+  alert_rule_test:
+  - eval_time: 1m
+    alertname: NginxInstanceDown
+    exp_alerts: []
+  - eval_time: 2m
+    alertname: NginxInstanceDown
+    exp_alerts:
+    - exp_labels:
+        namespace: production
+        pod: nginx-test
+        team: infrastructure
+        notification: irs-webhook
+        severity: critical
+      exp_annotations:
+        summary: Nginx instance unavailable
+        description: The exporter cannot successfully collect Nginx metrics from production/nginx-test.
+  - eval_time: 3m
+    alertname: NginxInstanceDown
+    exp_alerts: []
+- name: High error ratio with low traffic
+  interval: 30s
+  input_series:
+  - series: traefik_entrypoint_requests_total{entrypoint="web",code="200"}
+    values: 0+1x20
+  - series: traefik_entrypoint_requests_total{entrypoint="web",code="500"}
+    values: 0+1x20
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: HighHTTPErrorRate
+    exp_alerts: []
+- name: High error ratio with sufficient traffic
+  interval: 30s
+  input_series:
+  - series: traefik_entrypoint_requests_total{entrypoint="web",code="200"}
+    values: 0+90x20
+  - series: traefik_entrypoint_requests_total{entrypoint="web",code="500"}
+    values: 0+10x20
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: HighHTTPErrorRate
+    exp_alerts:
+    - exp_labels:
+        team: infrastructure
+        notification: irs-webhook
+        severity: warning
+      exp_annotations:
+        summary: High Traefik HTTP error rate
+        description: The HTTP error ratio on the web entrypoint is 10.00 percent with sufficient recent traffic.
+- name: Healthy HTTP traffic
+  interval: 30s
+  input_series:
+  - series: traefik_entrypoint_requests_total{entrypoint="web",code="200"}
+    values: 0+100x20
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: HighHTTPErrorRate
+    exp_alerts: []
+- name: Persistent high latency and recovery
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="gateway"}
+    values: 1+0x10
+  - series: probe_duration_seconds{environment="production",application="nginx",probe_type="gateway"}
+    values: 0.01 0.01 0.5 0.5 0.5 0.5 0.5 0.01 0.01
+  alert_rule_test:
+  - eval_time: 2m30s
+    alertname: HighHTTPProbeLatency
+    exp_alerts: []
+  - eval_time: 3m
+    alertname: HighHTTPProbeLatency
+    exp_alerts:
+    - exp_labels:
+        environment: production
+        application: nginx
+        probe_type: gateway
+        team: infrastructure
+        notification: irs-webhook
+        severity: warning
+      exp_annotations:
+        summary: High production HTTP probe latency
+        description: The gateway probe duration is 0.500 seconds.
+  - eval_time: 3m30s
+    alertname: HighHTTPProbeLatency
+    exp_alerts: []
+- name: Failed slow probe
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="gateway"}
+    values: 0+0x12
+  - series: probe_duration_seconds{environment="production",application="nginx",probe_type="gateway"}
+    values: 5+0x12
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: HighHTTPProbeLatency
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: ApplicationUnavailable
+    exp_alerts:
+    - *id001
+- name: Latency at threshold
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="gateway"}
+    values: 1+0x12
+  - series: probe_duration_seconds{environment="production",application="nginx",probe_type="gateway"}
+    values: 0.250+0x12
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: HighHTTPProbeLatency
+    exp_alerts: []
+- name: Zero HTTP traffic
+  interval: 30s
+  input_series:
+  - series: traefik_entrypoint_requests_total{entrypoint="web",code="200"}
+    values: 100+0x20
+  alert_rule_test:
+  - eval_time: 8m
+    alertname: HighHTTPErrorRate
+    exp_alerts: []
+- name: Ignore validation environment
+  interval: 30s
+  input_series:
+  - series: probe_success{environment="production",application="nginx",probe_type="gateway"}
+    values: 1+0x12
+  - series: probe_success{environment="production",application="nginx",probe_type="service"}
+    values: 1+0x12
+  - series: probe_success{environment="validation",application="nginx",probe_type="failure-test"}
+    values: 0+0x12
+  alert_rule_test:
+  - eval_time: 5m
+    alertname: ApplicationUnavailable
+    exp_alerts: []
+  - eval_time: 5m
+    alertname: ApplicationProbeMissing
+    exp_alerts: []
