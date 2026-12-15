@@ -1,0 +1,74 @@
+image:
+  registry: docker.io
+  repository: grafana/alloy
+  tag: v1.23.0
+  digest: sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+  pullPolicy: IfNotPresent
+alloy:
+  enableReporting: false
+  clustering:
+    enabled: false
+  storagePath: /tmp/alloy
+  mounts:
+    varlog: false
+    dockercontainers: false
+    extra:
+    - name: alloy-storage
+      mountPath: /tmp/alloy
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+    privileged: false
+    capabilities:
+      drop:
+      - ALL
+    seccompProfile:
+      type: RuntimeDefault
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+controller:
+  type: deployment
+  replicas: 1
+  hostNetwork: false
+  hostPID: false
+  updateStrategy:
+    type: Recreate
+  volumes:
+    extra:
+    - name: alloy-storage
+      emptyDir:
+        sizeLimit: 256Mi
+rbac:
+  create: false
+serviceAccount:
+  create: false
+  name: alloy
+  automountServiceAccountToken: true
+configReloader:
+  enabled: false
+service:
+  enabled: true
+  type: ClusterIP
+serviceMonitor:
+  enabled: false
+networkPolicy:
+  enabled: false
+global:
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    fsGroup: 10001
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+crds:
+  create: false
