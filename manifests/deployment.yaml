@@ -8,6 +8,14 @@ metadata:
 spec:
   replicas: 3
 
+  minReadySeconds: 10
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
   selector:
     matchLabels:
       app: nginx
@@ -16,8 +24,12 @@ spec:
     metadata:
       labels:
         app: nginx
+      annotations:
+        checksum/config: "2d0b745397dc6482bcc961063ef9120bc918084417546f0aa5aac16e051c523c"
 
     spec:
+      terminationGracePeriodSeconds: 30
+
       serviceAccountName: nginx-sa
       automountServiceAccountToken: false
 
@@ -61,6 +73,13 @@ spec:
               cpu: 250m
               memory: 128Mi
 
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - sleep
+                  - "5"
+
           readinessProbe:
             httpGet:
               path: /
@@ -83,6 +102,56 @@ spec:
 
             - name: nginx-tmp
               mountPath: /tmp
+
+
+        - name: nginx-exporter
+          image: nginx/nginx-prometheus-exporter:1.5.3@sha256:85666e7fde7e253f1c6d978f9a961245df4c9cdb7677e1866d9bb28e8f9ee41d
+          imagePullPolicy: IfNotPresent
+
+          args:
+            - "--nginx.scrape-uri=http://127.0.0.1:8081/stub_status"
+            - "--web.listen-address=:9113"
+            - "--web.telemetry-path=/metrics"
+            - "--nginx.timeout=5s"
+            - "--log.format=json"
+
+          ports:
+            - name: metrics
+              containerPort: 9113
+              protocol: TCP
+
+          securityContext:
+            privileged: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+
+          readinessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
 
       volumes:
         - name: nginx-config

@@ -48,4 +48,22 @@ data:
                 root /usr/share/nginx/html;
             }
         }
+
+        server {
+            listen 127.0.0.1:8081;
+            server_name localhost;
+
+            location = /stub_status {
+                stub_status;
+                access_log off;
+
+                allow 127.0.0.1;
+                deny all;
+            }
+
+            location / {
+                return 404;
+            }
+        }
+
     }

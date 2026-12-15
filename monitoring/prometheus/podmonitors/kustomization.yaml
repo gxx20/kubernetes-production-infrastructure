@@ -6,3 +6,4 @@ namespace: monitoring
 resources:
   - traefik.yaml
   - nginx-helm.yaml
+  - nginx-production.yaml
