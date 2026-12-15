@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+
+metadata:
+  name: nginx-helm
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: kubernetes-production-infrastructure
+    app.kubernetes.io/component: application-monitoring
+
+spec:
+  namespaceSelector:
+    matchNames:
+      - helm-validation
+
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: secure-nginx
+      app.kubernetes.io/instance: nginx-lab
+
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      scheme: http
+      interval: 30s
+      scrapeTimeout: 10s

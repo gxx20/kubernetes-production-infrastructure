@@ -19,8 +19,9 @@ spec:
 
   egress: []
 
-  {{- if or .Values.networkPolicy.allowTraefik .Values.networkPolicy.allowDiagnostics }}
+  {{- if or .Values.networkPolicy.allowTraefik .Values.networkPolicy.allowDiagnostics .Values.metrics.enabled }}
   ingress:
+    {{- if or .Values.networkPolicy.allowTraefik .Values.networkPolicy.allowDiagnostics }}
     - from:
         {{- if .Values.networkPolicy.allowTraefik }}
         - namespaceSelector:
@@ -42,6 +43,22 @@ spec:
       ports:
         - protocol: TCP
           port: http
+    {{- end }}
+
+    {{- if .Values.metrics.enabled }}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.metrics.prometheus.namespace | quote }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              operator.prometheus.io/name: {{ .Values.metrics.prometheus.name | quote }}
+
+      ports:
+        - protocol: TCP
+          port: metrics
+    {{- end }}
 
   {{- else }}
   ingress: []

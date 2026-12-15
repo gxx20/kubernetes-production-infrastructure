@@ -85,6 +85,53 @@ spec:
             - name: nginx-tmp
               mountPath: /tmp
 
+
+        {{- if .Values.metrics.enabled }}
+        - name: nginx-exporter
+          image: "{{ .Values.metrics.exporter.image.repository }}:{{ .Values.metrics.exporter.image.tag }}@{{ .Values.metrics.exporter.image.digest }}"
+          imagePullPolicy: {{ .Values.metrics.exporter.image.pullPolicy }}
+
+          args:
+            - "--nginx.scrape-uri=http://127.0.0.1:{{ .Values.metrics.stubStatusPort }}/stub_status"
+            - "--web.listen-address=:{{ .Values.metrics.exporter.port }}"
+            - "--web.telemetry-path=/metrics"
+            - "--nginx.timeout=5s"
+            - "--log.format=json"
+
+          ports:
+            - name: metrics
+              containerPort: {{ .Values.metrics.exporter.port }}
+              protocol: TCP
+
+          securityContext:
+            privileged: false
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+            seccompProfile:
+              type: RuntimeDefault
+
+          resources:
+            {{- toYaml .Values.metrics.exporter.resources | nindent 12 }}
+
+          readinessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 2
+            periodSeconds: 5
+
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+            initialDelaySeconds: 5
+            periodSeconds: 10
+        {{- end }}
+
       volumes:
         - name: nginx-config
           configMap:
