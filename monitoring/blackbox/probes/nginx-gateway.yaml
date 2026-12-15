@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+
+metadata:
+  name: nginx-gateway
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: kubernetes-production-infrastructure
+
+spec:
+  jobName: blackbox-nginx-gateway
+
+  interval: 30s
+  scrapeTimeout: 10s
+
+  module: http_nginx_gateway
+
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+
+  targets:
+    staticConfig:
+      labels:
+        environment: production
+        application: nginx
+        probe_type: gateway
+
+      static:
+        - http://traefik.traefik.svc.cluster.local:80/

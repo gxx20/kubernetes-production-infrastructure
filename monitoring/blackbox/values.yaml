@@ -1,0 +1,107 @@
+fullnameOverride: blackbox-exporter
+
+replicas: 1
+
+automountServiceAccountToken: false
+
+hostNetwork: false
+hostPort: 0
+
+image:
+  registry: quay.io
+  repository: prometheus/blackbox-exporter
+  tag: "v0.30.0"
+  digest: "sha256:d3ba6493692667093eba46635d7ab4ea31bc462825572990faac0bb824bdbd95"
+  pullPolicy: IfNotPresent
+
+containerPort: 9115
+
+serviceAccount:
+  create: true
+  name: blackbox-exporter
+
+securityContext:
+  privileged: false
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+service:
+  type: ClusterIP
+  port: 9115
+
+ingress:
+  enabled: false
+
+route:
+  main:
+    enabled: false
+
+configAutoReload:
+  enabled: false
+
+configReloader:
+  enabled: false
+
+config:
+  modules:
+    http_2xx: null
+    http_nginx_service:
+      prober: http
+      timeout: 5s
+      http:
+        method: GET
+        valid_status_codes:
+          - 200
+        preferred_ip_protocol: ip4
+        ip_protocol_fallback: false
+        follow_redirects: false
+        fail_if_body_not_matches_regexp:
+          - "Welcome to nginx!"
+
+    http_nginx_gateway:
+      prober: http
+      timeout: 5s
+      http:
+        method: GET
+        valid_status_codes:
+          - 200
+        preferred_ip_protocol: ip4
+        ip_protocol_fallback: false
+        follow_redirects: false
+        headers:
+          Host: nginx.production.test
+        fail_if_body_not_matches_regexp:
+          - "Welcome to nginx!"
+
+serviceMonitor:
+  enabled: false
+
+  selfMonitor:
+    enabled: true
+    interval: 30s
+    scrapeTimeout: 10s
+    path: /metrics
+    labels:
+      release: monitoring
+
+probe:
+  enabled: false
+
+prometheusRule:
+  enabled: false

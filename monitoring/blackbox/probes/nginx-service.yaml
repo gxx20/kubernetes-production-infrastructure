@@ -1,0 +1,32 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+
+metadata:
+  name: nginx-service
+  namespace: monitoring
+  labels:
+    release: monitoring
+    app.kubernetes.io/part-of: kubernetes-production-infrastructure
+
+spec:
+  jobName: blackbox-nginx-service
+
+  interval: 30s
+  scrapeTimeout: 10s
+
+  module: http_nginx_service
+
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+
+  targets:
+    staticConfig:
+      labels:
+        environment: production
+        application: nginx
+        probe_type: service
+
+      static:
+        - http://nginx.production.svc.cluster.local:80/
