@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: alert-webhook-isolation
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app: alert-webhook
+
+  policyTypes:
+    - Ingress
+    - Egress
+
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: alertmanager
+              alertmanager: monitoring-kube-prometheus-alertmanager
+      ports:
+        - protocol: TCP
+          port: 8080
+
+  egress: []

@@ -131,6 +131,65 @@ grafana:
 
 # Alertmanager.
 alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+    inhibit_rules:
+    - source_matchers:
+      - severity = critical
+      target_matchers:
+      - severity =~ warning|info
+      equal:
+      - namespace
+      - alertname
+    - source_matchers:
+      - severity = warning
+      target_matchers:
+      - severity = info
+      equal:
+      - namespace
+      - alertname
+    - source_matchers:
+      - alertname = InfoInhibitor
+      target_matchers:
+      - severity = info
+      equal:
+      - namespace
+    - target_matchers:
+      - alertname = InfoInhibitor
+    route:
+      group_by:
+      - namespace
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      receiver: 'null'
+      routes:
+      - receiver: 'null'
+        matchers:
+        - alertname = "Watchdog"
+      - receiver: irs-webhook
+        matchers:
+        - notification="irs-webhook"
+        group_by:
+        - alertname
+        - namespace
+        - probe_type
+        - severity
+        group_wait: 10s
+        group_interval: 30s
+        repeat_interval: 4h
+        continue: false
+    receivers:
+    - name: 'null'
+    - name: irs-webhook
+      webhook_configs:
+      - url: http://alert-webhook.monitoring.svc.cluster.local:8080/alerts
+        send_resolved: true
+        max_alerts: 50
+        timeout: 15s
+    templates:
+    - /etc/alertmanager/config/*.tmpl
   enabled: true
 
   service:
