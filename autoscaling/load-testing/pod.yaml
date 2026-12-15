@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: hpa-load-generator
+  namespace: production
+  labels:
+    app: hpa-load-generator
+    app.kubernetes.io/component: load-testing
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 10001
+    runAsGroup: 10001
+    seccompProfile:
+      type: RuntimeDefault
+
+  containers:
+    - name: load-generator
+      image: docker.io/library/python:3.13-alpine@sha256:b47659d21a60135f52f162f9a9234784dcef99bdbaf6cd57c8486bfd0eddb29d
+      imagePullPolicy: IfNotPresent
+
+      command:
+        - python
+        - -B
+        - -c
+        - "import time; time.sleep(3600)"
+
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+
+      resources:
+        requests:
+          cpu: 100m
+          memory: 32Mi
+        limits:
+          cpu: "1"
+          memory: 128Mi
+
+      volumeMounts:
+        - name: load-script
+          mountPath: /app
+          readOnly: true
+
+  volumes:
+    - name: load-script
+      configMap:
+        name: hpa-load-generator-code
