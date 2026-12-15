@@ -1,0 +1,75 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: metrics-system
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: metrics-server-network
+  namespace: metrics-system
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: metrics-server
+      app.kubernetes.io/instance: metrics-server
+  policyTypes:
+    - Ingress
+    - Egress
+
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 172.19.0.5/32
+      ports:
+        - protocol: TCP
+          port: 10250
+
+  egress:
+    # Kubernetes API service.
+    - to:
+        - ipBlock:
+            cidr: 10.96.0.1/32
+      ports:
+        - protocol: TCP
+          port: 443
+
+    # Kubernetes API endpoint.
+    - to:
+        - ipBlock:
+            cidr: 172.19.0.5/32
+      ports:
+        - protocol: TCP
+          port: 6443
+
+    # Kubelet resource metrics.
+    - to:
+        - ipBlock:
+            cidr: 172.19.0.5/32
+        - ipBlock:
+            cidr: 172.19.0.4/32
+        - ipBlock:
+            cidr: 172.19.0.3/32
+      ports:
+        - protocol: TCP
+          port: 10250
+
+    # Internal DNS resolution.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53

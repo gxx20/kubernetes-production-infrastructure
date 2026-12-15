@@ -1,0 +1,79 @@
+fullnameOverride: metrics-server
+
+image:
+  repository: registry.k8s.io/metrics-server/metrics-server
+  tag: "v0.9.0@sha256:d9862115e7c7881280d3d75ca26bda8ffc0fc213315979575bf23ce9826205c0"
+  pullPolicy: IfNotPresent
+
+replicas: 1
+
+serviceAccount:
+  create: true
+  name: metrics-server
+
+rbac:
+  create: true
+
+apiService:
+  create: true
+  insecureSkipTLSVerify: false
+
+tls:
+  type: helm
+  helm:
+    lookup: true
+    certDurationDays: 365
+
+hostNetwork:
+  enabled: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 200Mi
+  limits:
+    cpu: 300m
+    memory: 300Mi
+
+defaultArgs:
+  - --cert-dir=/tmp
+  - --kubelet-preferred-address-types=InternalIP,Hostname
+  - --kubelet-use-node-status-port
+  - --metric-resolution=15s
+
+args:
+  - --kubelet-certificate-authority=/var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+
+service:
+  type: ClusterIP
+  port: 443
+
+tmpVolume:
+  emptyDir:
+    sizeLimit: 64Mi
+
+serviceMonitor:
+  enabled: false
+
+metrics:
+  enabled: false
