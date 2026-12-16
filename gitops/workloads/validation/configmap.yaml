@@ -4,30 +4,10 @@ metadata:
   name: gitops-nginx-config
   namespace: gitops-validation
 data:
-  nginx.conf: |
-    worker_processes 1;
-    pid /tmp/nginx.pid;
-    error_log /dev/stderr warn;
-
-    events {
-        worker_connections 1024;
-    }
-
-    http {
-        access_log /dev/stdout;
-
-        client_body_temp_path /tmp/client_temp;
-        proxy_temp_path /tmp/proxy_temp;
-        fastcgi_temp_path /tmp/fastcgi_temp;
-        uwsgi_temp_path /tmp/uwsgi_temp;
-        scgi_temp_path /tmp/scgi_temp;
-
-        server {
-            listen 8080;
-
-            location / {
-                default_type text/plain;
-                return 200 "GitOps infrastructure validation v1\n";
-            }
-        }
-    }
+  nginx.conf: "worker_processes 1;\npid /tmp/nginx.pid;\nerror_log /dev/stderr warn;\n\
+    \nevents {\n    worker_connections 1024;\n}\n\nhttp {\n    access_log /dev/stdout;\n\
+    \n    client_body_temp_path /tmp/client_temp;\n    proxy_temp_path /tmp/proxy_temp;\n\
+    \    fastcgi_temp_path /tmp/fastcgi_temp;\n    uwsgi_temp_path /tmp/uwsgi_temp;\n\
+    \    scgi_temp_path /tmp/scgi_temp;\n\n    server {\n        listen 8080;\n\n\
+    \        location / {\n            default_type text/plain;\n            return\
+    \ 200 \"GitOps infrastructure validation v2\\n\";\n        }\n    }\n}\n"

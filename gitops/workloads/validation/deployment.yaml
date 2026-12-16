@@ -7,25 +7,22 @@ metadata:
     app: gitops-nginx
 spec:
   replicas: 2
-
   selector:
     matchLabels:
       app: gitops-nginx
-
   strategy:
     type: RollingUpdate
     rollingUpdate:
       maxUnavailable: 0
       maxSurge: 1
-
   template:
     metadata:
       labels:
         app: gitops-nginx
-
+      annotations:
+        checksum/config: 97a504bb712688bb076c29752fece2c914367631e4b423c3ca2abeda4fbf597b
     spec:
       automountServiceAccountToken: false
-
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -33,57 +30,47 @@ spec:
         fsGroup: 10001
         seccompProfile:
           type: RuntimeDefault
-
       containers:
-        - name: nginx
-          image: nginx:1.28-alpine
-
-          ports:
-            - name: http
-              containerPort: 8080
-
-          securityContext:
-            privileged: false
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop:
-                - ALL
-
-          resources:
-            requests:
-              cpu: 50m
-              memory: 32Mi
-            limits:
-              cpu: 200m
-              memory: 64Mi
-
-          readinessProbe:
-            httpGet:
-              path: /
-              port: http
-            periodSeconds: 5
-
-          livenessProbe:
-            httpGet:
-              path: /
-              port: http
-            periodSeconds: 10
-
-          volumeMounts:
-            - name: config
-              mountPath: /etc/nginx/nginx.conf
-              subPath: nginx.conf
-              readOnly: true
-
-            - name: temporary
-              mountPath: /tmp
-
-      volumes:
+      - name: nginx
+        image: nginx:1.28-alpine
+        ports:
+        - name: http
+          containerPort: 8080
+        securityContext:
+          privileged: false
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 32Mi
+          limits:
+            cpu: 200m
+            memory: 64Mi
+        readinessProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 5
+        livenessProbe:
+          httpGet:
+            path: /
+            port: http
+          periodSeconds: 10
+        volumeMounts:
         - name: config
-          configMap:
-            name: gitops-nginx-config
-
+          mountPath: /etc/nginx/nginx.conf
+          subPath: nginx.conf
+          readOnly: true
         - name: temporary
-          emptyDir:
-            sizeLimit: 64Mi
+          mountPath: /tmp
+      volumes:
+      - name: config
+        configMap:
+          name: gitops-nginx-config
+      - name: temporary
+        emptyDir:
+          sizeLimit: 64Mi
