@@ -79,6 +79,15 @@ kube apply -f "$TEMP_DIR/github-egress.yaml"
 
 kube apply -f gitops/monitoring/networkpolicy.yaml
 
+section "Configure Helm hardening plugin"
+
+if ! helm plugin list | awk 'NR > 1 {print $1}' |
+    grep -qx argocd-hardening; then
+
+    helm plugin install "$ROOT_DIR/gitops/argocd/postrenderer"
+
+fi
+
 section "Install Argo CD"
 
 helm repo add argo \
@@ -93,6 +102,7 @@ helm upgrade --install "$ARGOCD_RELEASE" \
     --kube-context "$ARGOCD_CONTEXT" \
     --namespace "$ARGOCD_NAMESPACE" \
     --values gitops/argocd/values.yaml \
+    --post-renderer argocd-hardening \
     --reset-values \
     --wait \
     --wait-for-jobs \
@@ -126,6 +136,8 @@ kube -n "$ARGOCD_NAMESPACE" \
     --overwrite
 
 section "Configure GitOps project and application"
+
+kube apply -f gitops/projects/default.yaml
 
 kube apply -f gitops/projects/validation.yaml
 

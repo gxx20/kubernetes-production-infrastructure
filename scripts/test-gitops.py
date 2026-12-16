@@ -415,6 +415,75 @@ def main():
             can_i(identity, verb, resource, namespace, expected)
         )
 
+    section("Additional security hardening")
+
+    default_project = get(
+        NAMESPACE, "appproject", "default"
+    )["spec"]
+
+    check(
+        "Default project denies all source repositories",
+        default_project.get("sourceRepos") == []
+    )
+
+    check(
+        "Default project denies all destinations",
+        default_project.get("destinations") == []
+    )
+
+    check(
+        "Default project denies all resource types",
+        default_project.get("clusterResourceWhitelist") == []
+        and any(
+            item.get("group") == "*"
+            and item.get("kind") == "*"
+            for item in default_project.get(
+                "namespaceResourceBlacklist", []
+            )
+        )
+    )
+
+    applicationset = get(
+        NAMESPACE, "deployment",
+        "argocd-applicationset-controller"
+    )
+
+    check(
+        "ApplicationSet controller disabled",
+        applicationset["spec"]["replicas"] == 0
+    )
+
+    applicationset_identity = (
+        "system:serviceaccount:argocd:"
+        "argocd-applicationset-controller"
+    )
+
+    check(
+        "ApplicationSet secret access denied",
+        can_i(
+            applicationset_identity,
+            "get", "secrets", NAMESPACE, False
+        )
+    )
+
+    check(
+        "ApplicationSet application creation denied",
+        can_i(
+            applicationset_identity,
+            "create", "applications.argoproj.io",
+            NAMESPACE, False
+        )
+    )
+
+    secrets = kube(
+        "-n", NAMESPACE, "get", "secrets", "-o", "name"
+    ).splitlines()
+
+    check(
+        "Initial administrator secret removed",
+        "secret/argocd-initial-admin-secret" not in secrets
+    )
+
     section("Network isolation")
 
     policies = {
