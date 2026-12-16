@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: gitops-validation
+
+resources:
+  - networkpolicy.yaml
+  - pod.yaml
+
+configMapGenerator:
+  - name: hpa-load-generator-code
+    files:
+      - load-generator.py
