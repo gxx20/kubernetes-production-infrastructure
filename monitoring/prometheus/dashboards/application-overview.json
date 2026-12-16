@@ -13,7 +13,7 @@
   ],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "editable": false,
   "refresh": "30s",
   "time": {
@@ -358,7 +358,7 @@
               },
               {
                 "color": "green",
-                "value": 35
+                "value": 38
               }
             ]
           }

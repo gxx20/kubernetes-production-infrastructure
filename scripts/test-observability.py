@@ -67,8 +67,65 @@ def validate():
 
     print("Target health:", dict(health))
 
-    check("Expected target count", len(targets) == 35)
-    check("All targets UP", health["up"] == 35)
+    production_nginx = fetch_json(
+        "/apis/apps/v1/namespaces/production/deployments/nginx"
+    )
+
+    helm_nginx = fetch_json(
+        "/apis/apps/v1/namespaces/helm-validation/deployments"
+    )
+
+    helm_replicas = sum(
+        item["spec"].get("replicas", 1)
+        for item in helm_nginx["items"]
+        if item["metadata"].get("labels", {}).get(
+            "app.kubernetes.io/instance"
+        ) == "nginx-lab"
+    )
+
+    production_replicas = production_nginx["spec"].get(
+        "replicas", 1
+    )
+
+    argocd_jobs = {
+        "monitoring/argocd-application-controller",
+        "monitoring/argocd-server",
+        "monitoring/argocd-repo-server",
+    }
+
+    argocd_targets = [
+        target for target in targets
+        if target["labels"].get("job") in argocd_jobs
+    ]
+
+    expected_targets = (
+        27 + production_replicas + helm_replicas + 3
+    )
+
+    print("Production Nginx replicas:", production_replicas)
+    print("Helm Nginx replicas:", helm_replicas)
+    print("Expected targets:", expected_targets)
+    print("Discovered targets:", len(targets))
+
+    check(
+        "Expected target count",
+        len(targets) == expected_targets
+        and helm_replicas > 0
+    )
+
+    check(
+        "All targets UP",
+        health["up"] == expected_targets
+        and len(argocd_targets) == 3
+        and {
+            target["labels"]["job"]
+            for target in argocd_targets
+        } == argocd_jobs
+        and all(
+            target["health"] == "up"
+            for target in argocd_targets
+        )
+    )
 
     groups = fetch_json(
         PROMETHEUS + "/api/v1/rules"
