@@ -1,7 +1,0 @@
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: gitops-prune-test
-  namespace: gitops-validation
-data:
-  purpose: "Automated GitOps pruning validation"
