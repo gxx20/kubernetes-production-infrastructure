@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitops-nginx
+  namespace: gitops-validation
+spec:
+  type: ClusterIP
+
+  selector:
+    app: gitops-nginx
+
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

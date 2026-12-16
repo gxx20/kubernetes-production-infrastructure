@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: infrastructure-validation
+  namespace: argocd
+spec:
+  description: Isolated GitOps infrastructure validation
+
+  sourceRepos:
+    - git@github.com:gxx20/kubernetes-production-infrastructure.git
+
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: gitops-validation
+
+  clusterResourceWhitelist: []
+
+  namespaceResourceWhitelist:
+    - group: apps
+      kind: Deployment
+
+    - group: ""
+      kind: Service
+
+    - group: ""
+      kind: ConfigMap
+
+  orphanedResources:
+    warn: true
