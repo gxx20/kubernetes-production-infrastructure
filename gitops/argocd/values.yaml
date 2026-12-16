@@ -1,0 +1,173 @@
+global:
+  image:
+    repository: quay.io/argoproj/argocd
+    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+    imagePullPolicy: IfNotPresent
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    fsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+  networkPolicy:
+    create: false
+crds:
+  install: true
+  keep: true
+configs:
+  cm:
+    admin.enabled: 'true'
+    exec.enabled: 'false'
+    users.anonymous.enabled: 'false'
+    timeout.reconciliation: 120s
+    timeout.reconciliation.jitter: 60s
+  params:
+    server.insecure: 'false'
+  rbac:
+    policy.default: ''
+    policy.csv: ''
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 768Mi
+  metrics:
+    enabled: false
+  clusterRoleRules:
+    enabled: true
+    rules:
+    - apiGroups:
+      - ''
+      resources:
+      - namespaces
+      verbs:
+      - get
+      - list
+      - watch
+    - nonResourceURLs:
+      - /api
+      - /api/*
+      - /apis
+      - /apis/*
+      - /version
+      - /openapi
+      - /openapi/*
+      verbs:
+      - get
+server:
+  enabled: true
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+  metrics:
+    enabled: false
+  clusterRoleRules:
+    enabled: true
+    rules:
+    - apiGroups:
+      - ''
+      resources:
+      - namespaces
+      verbs:
+      - get
+      - list
+      - watch
+    - nonResourceURLs:
+      - /api
+      - /api/*
+      - /apis
+      - /apis/*
+      - /version
+      - /openapi
+      - /openapi/*
+      verbs:
+      - get
+repoServer:
+  replicas: 1
+  automountServiceAccountToken: false
+  serviceAccount:
+    automountServiceAccountToken: false
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+  metrics:
+    enabled: false
+redis:
+  enabled: true
+  image:
+    repository: ecr-public.aws.com/docker/library/redis
+    tag: 8.6.4-alpine@sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+  metrics:
+    enabled: false
+  serviceAccount:
+    create: true
+    name: argocd-redis
+    automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+redis-ha:
+  enabled: false
+redisSecretInit:
+  enabled: true
+  activeDeadlineSeconds: 120
+  backoffLimit: 2
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    runAsGroup: 999
+    seccompProfile:
+      type: RuntimeDefault
+dex:
+  enabled: false
+notifications:
+  enabled: false
+applicationSet:
+  replicas: 0
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+  automountServiceAccountToken: false
+  serviceAccount:
+    automountServiceAccountToken: false
+commitServer:
+  enabled: false
