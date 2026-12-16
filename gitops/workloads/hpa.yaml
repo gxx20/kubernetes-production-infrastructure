@@ -1,0 +1,29 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: gitops-nginx-hpa
+  namespace: gitops-validation
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gitops-nginx
+
+  minReplicas: 2
+  maxReplicas: 4
+
+  metrics:
+    - type: ContainerResource
+      containerResource:
+        name: cpu
+        container: nginx
+        target:
+          type: Utilization
+          averageUtilization: 60
+
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 0
+
+    scaleDown:
+      stabilizationWindowSeconds: 120
