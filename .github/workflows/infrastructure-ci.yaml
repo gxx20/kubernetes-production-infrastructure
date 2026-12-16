@@ -1,0 +1,49 @@
+name: Infrastructure CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Infrastructure validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install PyYAML ruff
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Verify tools
+        run: |
+          python3 --version
+          helm version
+          kubectl version --client
+
+      - name: Validate infrastructure
+        run: bash scripts/validate-ci.sh
+
+      - name: Scan tracked files for secrets
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo:ro" \
+            ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            git --redact /repo

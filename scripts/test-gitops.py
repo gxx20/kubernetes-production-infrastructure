@@ -7,7 +7,6 @@ import subprocess
 import urllib.parse
 from pathlib import Path
 
-import yaml
 
 
 CONTEXT = "kind-production-lab"

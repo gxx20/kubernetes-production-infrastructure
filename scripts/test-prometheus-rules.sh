@@ -90,7 +90,7 @@ PROMTOOL=(
     docker run --rm
     --network none
     --read-only
-    --tmpfs /tmp:rw,noexec,nosuid,size=128m
+    --tmpfs "/tmp:rw,noexec,nosuid,size=128m"
     --cap-drop ALL
     --security-opt no-new-privileges:true
     --entrypoint /bin/promtool
