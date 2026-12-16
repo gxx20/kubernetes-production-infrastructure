@@ -58,4 +58,4 @@ policy = {
     },
 }
 
-print(yaml.safe_dump(policy, sort_keys=False))
+print(yaml.safe_dump(policy, sort_keys=False), end='')
